@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BURHAN TERMINAL</title>
+
+<style>
+:root{--bg:#000;--fg:#00ff00;--ac:#00ff00}
+body{margin:0;font-family:monospace;background:var(--bg);color:var(--fg);height:100vh;overflow:hidden}
+#pinPage,#app{height:100vh}
+#app{display:none}
+
+input,button{font-family:monospace}
+
+.pin{height:100vh;display:flex;justify-content:center;align-items:center}
+.pinBox{border:2px solid var(--ac);padding:18px;width:260px;text-align:center}
+.pinBox input,.pinBox button{
+  width:100%;padding:10px;margin:6px 0;background:#000;
+  border:1px solid var(--ac);color:var(--fg)
+}
+.pinBox button{background:var(--ac);color:#000;font-weight:bold}
+
+.wrap{display:flex;height:100%}
+.main{flex:1;padding:10px;position:relative}
+.side{width:330px;border-left:1px solid var(--ac);padding:10px;overflow:auto}
+
+#terminal{
+  border:1px solid var(--ac);
+  height:78%;padding:8px;overflow:auto;white-space:pre-line
+}
+.cursor{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+
+.box{border:1px solid var(--ac);padding:8px;margin-bottom:8px}
+.row{display:flex;gap:6px;margin-top:6px}
+.row button{flex:1;padding:6px;background:var(--ac);color:#000;border:none;font-weight:bold}
+.small{font-size:11px;color:#aaa;border-top:1px dashed var(--ac);padding-top:6px}
+
+/* Matrix */
+#matrix{position:absolute;inset:0;display:none;z-index:0}
+.z2{position:relative;z-index:2}
+</style>
+</head>
+
+<body>
+
+<!-- PIN PAGE -->
+<div id="pinPage" class="pin">
+  <div class="pinBox">
+    <h3>PIN LOCK</h3>
+    <input id="pin" type="password" placeholder="Enter PIN">
+    <button onclick="unlock()">UNLOCK</button>
+    <div id="err" style="color:red;font-size:12px"></div>
+    <div class="small"> PIN: <b>2468</b></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <canvas id="matrix"></canvas>
+
+  <div class="wrap z2">
+
+    <!-- MAIN -->
+    <div class="main">
+      <h3>BURHAN TERMINAL</h3>
+      <div id="terminal">READY...\n<span class="cursor">|</span></div>
+    </div>
+
+    <!-- SIDE PANEL -->
+    <div class="side">
+
+      <div class="box">
+        <b>Target Instagram </b>
+        <input id="ig" placeholder="instagram username">
+      </div>
+
+      <div class="box">
+        <b>User Details</b>
+        <input id="name" placeholder="Real name">
+        <input id="age" placeholder="Age">
+        <input id="address" placeholder="Address">
+        <input id="father" placeholder="Father name">
+        <input id="mother" placeholder="Mother name">
+        <input id="mobile" placeholder="Mobile number">
+        <input id="fav" placeholder="Favorite thing">
+      </div>
+
+      <div class="box">
+        <b>Password Length</b>
+        <input id="len" type="range" min="6" max="16" value="10">
+        <div class="small">Length: <b id="lenv">10</b></div>
+      </div>
+
+      <div class="box">
+        <b>Actions</b>
+        <div class="row">
+          <button onclick="generate()">GENERATE</button>
+          <button onclick="regenerate()">RE-GEN</button>
+        </div>
+        <div class="row">
+          <button onclick="download()">DOWNLOAD</button>
+          <button onclick="toggleMatrix()">MATRIX</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="row">
+          <button onclick="theme()">THEME</button>
+          <button onclick="clearTerm()">CLEAR</button>
+        </div>
+      </div>
+
+      <div class="small">
+        ⚠️ Disclaimer: This website is for educational only. All data, passwords, and effects are simulated. hacking occurs.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------- BASIC ---------- */
+let logs=[], green=true, lastSeed=null;
+const term=()=>document.getElementById("terminal");
+len.oninput=()=> lenv.innerText=len.value;
+
+/* ---------- PIN ---------- */
+function unlock(){
+  if(pin.value==="2468"){
+    pinPage.style.display="none";
+    app.style.display="block";
+    cursor();
+  }else err.innerText="Wrong PIN";
+}
+
+/* ---------- CURSOR ---------- */
+function cursor(){
+  term().innerHTML=term().innerHTML.replace(/<span.*?>.*?<\/span>/g,"")+"<span class='cursor'>|</span>";
+}
+
+/* ---------- SOUND (DEMO, NO FILE) ---------- */
+let audioCtx=null;
+function typeSound(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type="square"; o.frequency.value=800;
+  g.gain.value=0.03;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); setTimeout(()=>o.stop(),25);
+}
+
+/* ---------- HELPERS ---------- */
+function clean(x){ return (x||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ---------- PASSWORD MAKER ---------- */
+function makePassword(seed){
+  const chars="abcdefghijklmnopqrstuvwxyz0123456789@_!";
+  let out=seed.slice(0,4);
+  while(out.length < len.value){
+    out += chars[Math.floor(Math.random()*chars.length)];
+  }
+  return out.slice(0,len.value);
+}
+
+/* ---------- GENERATE ---------- */
+function generate(){
+  logs=[];
+  const base = clean(ig.value).slice(0,5) || "user";
+  const parts = [
+    clean(name.value),
+    clean(father.value),
+    clean(mother.value),
+    clean(address.value),
+    clean(fav.value),
+    clean(mobile.value).slice(-4),
+    clean(age.value)
+  ].filter(Boolean);
+
+  if(!parts.length){
+    term().innerHTML+="\nENTER DETAILS FIRST\n"; cursor(); return;
+  }
+
+  lastSeed={base,parts};
+  term().innerHTML="TARGET: "+ig.value+"\nGENERATING...\n";
+
+  let i=0;
+  const t=setInterval(()=>{
+    const seed = base + pick(parts);
+    const p = makePassword(seed);
+    logs.push(p);
+    term().innerHTML+=p+"\n";
+    term().scrollTop=term().scrollHeight;
+    typeSound(); cursor();
+    if(++i>=40) clearInterval(t);
+  },35);
+}
+
+/* ---------- RE-GENERATE (SAME RULES) ---------- */
+function regenerate(){
+  if(!lastSeed){ term().innerHTML+="\nNOTHING TO RE-GEN\n"; cursor(); return; }
+  logs=[];
+  term().innerHTML="RE-GENERATING...\n";
+  let i=0;
+  const t=setInterval(()=>{
+    const seed = lastSeed.base + pick(lastSeed.parts);
+    const p = makePassword(seed);
+    logs.push(p);
+    term().innerHTML+=p+"\n";
+    typeSound(); cursor();
+    if(++i>=40) clearInterval(t);
+  },35);
+}
+
+/* ---------- DOWNLOAD ---------- */
+function download(){
+  if(!logs.length){alert("No data");return;}
+  let b=new Blob([logs.join("\n")],{type:"text/plain"});
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(b);
+  a.download="demo-passwords.txt";
+  a.click();
+}
+
+/* ---------- THEME ---------- */
+function theme(){
+  green=!green;
+  document.documentElement.style.cssText=green?
+  "--bg:#000;--fg:#00ff00;--ac:#00ff00":
+  "--bg:#111;--fg:#ff4444;--ac:#ff0000";
+}
+
+/* ---------- CLEAR ---------- */
+function clearTerm(){
+  term().innerHTML="CLEARED...\n"; cursor();
+}
+
+/* ---------- MATRIX ---------- */
+let m=false,ctx,drop,anim;
+function toggleMatrix(){
+  m=!m; matrix.style.display=m?'block':'none';
+  if(m) startMatrix(); else cancelAnimationFrame(anim);
+}
+function startMatrix(){
+  const c=matrix; c.width=innerWidth; c.height=innerHeight;
+  ctx=c.getContext('2d'); const f=14; const cols=Math.floor(c.width/f);
+  drop=Array(cols).fill(1);
+  (function d(){
+    ctx.fillStyle='rgba(0,0,0,.05)'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--fg');
+    ctx.font=f+'px monospace';
+    for(let i=0;i<drop.length;i++){
+      ctx.fillText(String.fromCharCode(0x30A0+Math.random()*96),i*f,drop[i]*f);
+      if(drop[i]*f>c.height&&Math.random()>.975) drop[i]=0; drop[i]++;
+    }
+    anim=requestAnimationFrame(d);
+  })();
+}
+</script>
+
+</body>
+          </html>
